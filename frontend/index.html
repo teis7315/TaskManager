@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <h1>⬛ TASK MANAGER</h1>
+    <div style="display:flex; gap:.5rem; align-items:center;">
+      <button class="btn btn--secondary btn--sm" id="btn-export-csv" title="Export tasks to CSV">⬇ CSV</button>
+      <button class="btn btn--secondary btn--sm" id="btn-toggle-stats" title="Statistics">📊 Stats</button>
+      <button class="btn btn--secondary btn--sm" id="btn-toggle-tags">🏷 Tags</button>
+      <button class="btn btn--secondary btn--sm" id="btn-theme" title="Toggle light/dark mode">🌙</button>
+      <button class="btn btn--primary" id="btn-new-task">+ New Task</button>
+    </div>
+  </header>
+
+  <!-- Global progress bar -->
+  <div class="global-progress-bar">
+    <div class="global-progress-bar__track">
+      <div class="global-progress-bar__fill" id="global-progress"></div>
+    </div>
+    <span class="global-progress-bar__text" id="global-progress-text">Loading…</span>
+  </div>
+
+  <!-- Stats dashboard -->
+  <div class="stats-panel" id="stats-panel">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-card__label">Total</span>
+        <span class="stat-card__value" id="stat-total">–</span>
+      </div>
+      <div class="stat-card stat-card--todo">
+        <span class="stat-card__label">To Do</span>
+        <span class="stat-card__value" id="stat-todo">–</span>
+      </div>
+      <div class="stat-card stat-card--progress">
+        <span class="stat-card__label">In Progress</span>
+        <span class="stat-card__value" id="stat-inprogress">–</span>
+      </div>
+      <div class="stat-card stat-card--done">
+        <span class="stat-card__label">Done</span>
+        <span class="stat-card__value" id="stat-done">–</span>
+      </div>
+      <div class="stat-card stat-card--high">
+        <span class="stat-card__label">High Priority</span>
+        <span class="stat-card__value" id="stat-high">–</span>
+      </div>
+      <div class="stat-card stat-card--overdue">
+        <span class="stat-card__label">Overdue</span>
+        <span class="stat-card__value" id="stat-overdue">–</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__label">Subtasks</span>
+        <span class="stat-card__value" id="stat-subtasks">–</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__label">Tags</span>
+        <span class="stat-card__value" id="stat-tags">–</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tag manager -->
+  <div class="tag-manager" id="tag-manager">
+    <div class="tag-manager__inner">
+      <div id="tag-list"></div>
+      <form id="tag-form" class="tag-create-form">
+        <input type="text" id="new-tag-name" placeholder="New tag name…" maxlength="50" required />
+        <input type="color" id="new-tag-color" value="#4f8ef7" title="Tag color" />
+        <button type="submit" class="btn btn--primary btn--sm">Add</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main layout -->
+  <main class="main">
+
+    <!-- Task list column -->
+    <section class="sidebar">
+      <div class="sidebar__toolbar">
+        <input type="text" id="search-input" placeholder="🔍 Search tasks…" class="search-input" />
+        <div class="sidebar__filters">
+          <select id="filter-status">
+            <option value="">All statuses</option>
+            <option value="TODO">To Do</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="DONE">Done</option>
+          </select>
+          <select id="filter-priority">
+            <option value="">All priorities</option>
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+          </select>
+          <select id="filter-tag">
+            <option value="">All tags</option>
+          </select>
+          <select id="sort-by">
+            <option value="createdAt">Sort: Date created</option>
+            <option value="dueDate">Sort: Due date</option>
+            <option value="priority">Sort: Priority</option>
+            <option value="status">Sort: Status</option>
+            <option value="title">Sort: Title</option>
+          </select>
+        </div>
+      </div>
+      <div id="task-list"></div>
+    </section>
+
+    <!-- Detail panel -->
+    <aside class="detail-panel" id="detail-panel">
+      <div class="detail-panel__header">
+        <h2 id="detail-title">Task details</h2>
+        <button class="btn btn--sm btn--secondary" id="btn-close-detail">✕</button>
+      </div>
+      <div class="detail-panel__tags" id="detail-tags"></div>
+
+      <div class="detail-section">
+        <h3 class="detail-section__title">Subtasks</h3>
+        <div class="subtask-progress" id="detail-subtask-progress" style="display:none; padding:.4rem 1.2rem;">
+          <div class="subtask-progress__bar">
+            <div class="subtask-progress__fill"></div>
+          </div>
+          <span class="subtask-progress__label"></span>
+        </div>
+        <div id="subtask-list"></div>
+        <form id="subtask-form" class="inline-form">
+          <input type="text" id="subtask-input" placeholder="Add a subtask…" maxlength="255" />
+          <button type="submit" class="btn btn--primary btn--sm">Add</button>
+        </form>
+      </div>
+
+      <div class="detail-section">
+        <h3 class="detail-section__title">Comments</h3>
+        <div class="comment-list" id="comment-list"></div>
+        <form id="comment-form" class="inline-form">
+          <input type="text" id="comment-input" placeholder="Add a comment…" maxlength="1000" />
+          <button type="submit" class="btn btn--primary btn--sm">Send</button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="task-modal">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 id="form-title">New Task</h2>
+        <button class="btn btn--sm btn--secondary" id="btn-close-modal">✕</button>
+      </div>
+      <form id="task-form">
+        <div class="modal__body">
+          <div class="form-group">
+            <label for="field-title">Title *</label>
+            <input type="text" id="field-title" required maxlength="255" placeholder="What needs to be done?" />
+          </div>
+          <div class="form-group">
+            <label for="field-description">Description</label>
+            <textarea id="field-description" maxlength="1000" placeholder="Optional details…"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="field-priority">Priority</label>
+            <select id="field-priority">
+              <option value="LOW">Low</option>
+              <option value="MEDIUM" selected>Medium</option>
+              <option value="HIGH">High</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="field-due-date">Due Date</label>
+            <input type="date" id="field-due-date" />
+          </div>
+          <div class="form-group">
+            <label>Tags</label>
+            <div id="form-tags" class="form-tags"></div>
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn--secondary" id="btn-cancel">Cancel</button>
+          <button type="submit" class="btn btn--primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container"></div>
+
+
+  <!-- Status modal -->
+  <div class="modal-overlay" id="status-modal">
+    <div class="modal modal--sm">
+      <div class="modal__header">
+        <h2>Change Status</h2>
+        <button class="btn btn--sm btn--secondary" id="btn-close-status-modal">✕</button>
+      </div>
+      <div class="modal__body">
+        <div class="form-group">
+          <label for="status-modal-select">New status</label>
+          <select id="status-modal-select">
+            <option value="TODO">📋 To Do</option>
+            <option value="IN_PROGRESS">⚡ In Progress</option>
+            <option value="DONE">✅ Done</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" id="btn-cancel-status-modal">Cancel</button>
+        <button class="btn btn--primary" id="btn-save-status-modal">Save</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
